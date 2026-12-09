@@ -62,15 +62,16 @@ Span* CentralCache::GetOneSpan(SpanList& list, size_t size)
     PageCache::GetInstance()->_pageMtx.lock();
     // 调用NewSpan获取一个全新的span
     Span* span = PageCache::GetInstance()->NewSpan(k);
+    span->_isUse = true; // span改为正在使用
     PageCache::GetInstance()->_pageMtx.unlock();
 
     /* 这里要强转一下，因为_pageID是PageID类型(size_t)的，不能直接赋值给指针*/
-    char* start = (char*)(span->_pageID << PAGE_SHIFT);  //_pageID乘上PAGE_SHIFT即这个空间首页的地址
-    char* end = (char*)(start + (span->_n << PAGE_SHIFT));  //span的末地址
+    char* start = (char*)(span->_pageID << PAGE_SHIFT);  // _pageID乘上PAGE_SHIFT即这个空间首页的地址
+    char* end = (char*)(start + (span->_n << PAGE_SHIFT));  // span的末地址
 
     // 切分span的空间
-    /* 管理的空间放到span->_freeList中 上面的地址是真实物理地址经过处理，
-    真实地址转化为无符号整数，除以PAGE_SHIFT得到页数，经过处理这个页数一定是对齐的整数页*/
+    /* 管理的空间放到span->_freeList中上面的地址是真实物理地址经过处理，
+    真实地址转化为无符号整数，除以PAGE_SHIFT得到页数，经过处理这个页数一定是对齐的整数页 */
     span->_freeList = start;  
 
     void* tail = start;   
@@ -92,8 +93,53 @@ Span* CentralCache::GetOneSpan(SpanList& list, size_t size)
     return span;
 }
 
-// 将tc还回来的多块空间放到span中,size是对齐过的
+// 将tc还回来的多块空间放到span中,size是对齐过的，放回到的span可能不是同一个，因为这几个块可能来自多个span
 void CentralCache::ReleaseListToSpans(void* start, size_t size)
 {
+    // 先通过size找到对应的桶在哪里
+    size_t index = SizeClass::Index(size);
 
+    _spanLists[index]._mtx.lock();
+
+    // 遍历start，将各个块放到对应页的span管理的_freeList中
+    while(start)
+    {
+        // 记录start的下一位
+        void* next = ObjNext(start);
+
+        // 找到对应span
+        Span* span = PageCache::GetInstance()->MapObjectToSpan(start);
+
+        // 把当前块插入到对应span中
+        ObjNext(start) = span->_freeList;
+        span->_freeList = start;
+
+        // 还回一块空间，对应span的useCount要减1
+        span->use_count--;
+        if(span->use_count == 0)
+        { // 将这个span交给pc处理
+
+            // 将span从cc中去掉
+            _spanLists[index].Erase(span);
+            span->_freeList = nullptr;
+            span->_next = nullptr;
+            span->_prev = nullptr;
+
+            // 归还span，解掉当前桶锁
+            _spanLists[index]._mtx.unlock();
+
+            // 归还span，加上page的整体锁
+            PageCache::GetInstance()->_pageMtx.lock();
+            PageCache::GetInstance()->ReleaseSpanToPageCache(span);
+            PageCache::GetInstance()->_pageMtx.unlock();
+
+            // 归还完毕，再加上当前锁的桶锁
+            _spanLists[index]._mtx.lock();
+        }
+
+        // 换下一个块
+        start = next;
+    }
+
+    _spanLists[index]._mtx.unlock();    
 }

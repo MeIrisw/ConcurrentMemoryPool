@@ -10,6 +10,7 @@
 #include <cstdint>  // std::uintptr_t：把地址转成整数，以便计算对齐位置
 #include <limits>   // 检查申请大小是否溢出
 #include <new>      // std::bad_alloc
+#include <unordered_map>
 
 static const size_t FREE_LIST_NUM = 208; // 哈希表中自由链表（哈希桶）的个数 每一个tc一个哈希表
 static const size_t MAX_BYTES = 256 * 1024;   // ThreadCache单次申请的最大字节数256KB
@@ -174,6 +175,8 @@ public:
 
     Span* _prev = nullptr;  //双向链表
     Span* _next = nullptr; 
+
+    bool _isUse = false;  // 判断当前span是在cc中还是pc中，默认false是在pc中
 };
 
 class SpanList

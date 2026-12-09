@@ -10,8 +10,16 @@ Span* PageCache::NewSpan(size_t k)
 
     // <1> k号桶中有span
     if(!_spanLists[k].Empty())
-    {
-        return _spanLists[k].PopFront();
+    { // 直接返回该桶中的第一个span
+        Span* span = _spanLists[k].PopFront();
+
+      // 记录分配出去的span管理的页号和其地址的映射关系
+      for(PageID i = 0; i < span->_n; ++i)
+      { // n页的空间全部映射都是span地址
+            _idSpanMap[span->_pageID + i] = span;
+      }
+
+      return span;
     }
    
     // <2> k号桶中没有span，但后面的桶中有span
@@ -36,6 +44,17 @@ Span* PageCache::NewSpan(size_t k)
 
 			// n - k页的放回对应哈希桶中
             _spanLists[nSpan->_n].PushFront(nSpan);
+
+            // 再把n-k页的span边缘页映射一下，方便后续回收之后合并
+            _idSpanMap[nSpan->_pageID] = nSpan;
+            _idSpanMap[nSpan->_pageID + nSpan->_n - 1] = nSpan;
+
+            // 记录kSpan管理的页号和其地址的映射关系
+            for(PageID i = 0; i < kSpan->_n; ++i)
+            {
+                _idSpanMap[kSpan->_pageID + i] = kSpan;
+            }
+
             return kSpan;
         }
     }
@@ -57,4 +76,101 @@ Span* PageCache::NewSpan(size_t k)
 
     // 递归再次申请k页的span，这次递归一定会走<2>的逻辑
     return NewSpan(k);
+}
+
+// 通过页地址找到span
+Span* PageCache::MapObjectToSpan(void* obj)
+{
+    // 通过块地址找到页号
+    PageID id = (((PageID)obj) >> PAGE_SHIFT);
+
+    // 通过哈希找到页号对应的span
+    auto ret = _idSpanMap.find(id);
+
+    if(ret != _idSpanMap.end())
+    {
+        return ret->second;
+    }
+    else
+    {
+        assert(false);
+        return nullptr;
+    }
+}
+
+// 管理cc还回来的span
+void PageCache::ReleaseSpanToPageCache(Span* span)
+{
+    // 向左不断合并
+    while(1)
+    {
+        PageID leftID = span->_pageID - 1;   // 拿到左边相邻span右边界ID
+        auto ret = _idSpanMap.find(leftID);  // 根据ID找到对应span,ret->second才是span地址
+
+        // 没有相邻span，停止合并
+        if(ret == _idSpanMap.end())
+        {
+            break;
+        }
+
+        Span* leftSpan = ret->second;
+        // 相邻span在cc中，停止合并
+        if(leftSpan->_isUse == true)
+        {
+            break;
+        }
+
+        // 相邻span与当前span合并后超过128页，停止合并
+        if(leftSpan->_n + span->_n > PAGE_NUM - 1)
+        {
+            break;
+        }
+
+        // 当前span与相邻span进行合并
+        span->_pageID = leftSpan->_pageID;
+        span->_n += leftSpan->_n;
+
+        _spanLists[leftSpan->_n].Erase(leftSpan);  // 将相邻span对象从桶中删掉
+        delete leftSpan; // delete掉相邻span对象，因为span对象是new出来的
+    }
+
+    // 向右不断合并
+    while(1)
+    {
+        PageID rightID = span->_pageID + span->_n;   // 拿到右边相邻span左边界ID
+        auto it = _idSpanMap.find(rightID);  // 根据ID找到对应span,ret->second才是span地址
+
+        // 没有相邻span，停止合并
+        if(it == _idSpanMap.end())
+        {
+            break;
+        }
+
+        Span* rightSpan = ret->second;
+        // 相邻span在cc中，停止合并
+        if(rightSpan->_isUse == true)
+        {
+            break;
+        }
+
+        // 相邻span与当前span合并后超过128页，停止合并
+        if(rightSpan->_n + span->_n > PAGE_NUM - 1)
+        {
+            break;
+        }
+
+        // 当前span与相邻span进行合并
+        span->_n += rightSpan->_n;
+
+        _spanLists[rightSpan->_n].Erase(rightSpan);  // 将相邻span对象从桶中删掉
+        delete rightSpan; // 删掉相邻span对象
+    }
+
+    //合并完毕，将当前span挂到对应桶中
+    _spanLists[span->_n].pushFront(span);
+    span->_isUse = false; // 从cc返回到pc，isUse改为false
+
+    // 映射当前span的边缘页，后续还可以对这个span合并
+    _idSpanMap[span->_pageID] = span;
+    _idSpanMap[span->_pageID + span->_n - 1] = span;
 }

@@ -15,8 +15,17 @@ public:
     // pc从_spanLists中拿出来一个k页的span
     Span* NewSpan(size_t k);
 
+    // 通过页地址找到span
+    Span* MapObjectToSpan(void* obj);
+
+    // 管理cc还回来的空间
+    void ReleaseSpanToPageCache(Span* span);
+
 private:
     SpanList _spanLists[PAGE_NUM];    // pc中的哈希表
+
+    // 哈希映射，用来快速通过页号找到对应span
+    std::unordered_map<PageID, Span*> _idSpanMap;
 
 public:
     std::mutex _pageMtx;        // pc整体的锁
