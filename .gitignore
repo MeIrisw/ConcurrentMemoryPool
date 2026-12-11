@@ -1,2 +1,73 @@
+# ---- 本地 AI 规则 ----
 AGENTS.md
+
+# ---- 构建目录 (CMake) ----
 build/
+build-*/
+cmake-build-*/
+out/
+CMakeCache.txt
+CMakeFiles/
+CMakeUserPresets.json
+cmake_install.cmake
+CTestTestfile.cmake
+Testing/
+install_manifest.txt
+compile_commands.json
+
+# ---- 编译产物 ----
+*.o
+*.obj
+*.d
+*.a
+*.lib
+*.so
+*.so.*
+*.dll
+*.exe
+*.out
+*.pdb
+*.ilk
+*.gch
+*.pch
+
+# ---- 调试 / 性能分析产物 ----
+core
+core.*
+vgcore.*
+perf.data
+perf.data.old
+gmon.out
+callgrind.out.*
+massif.out.*
+*.gcda
+*.gcno
+*.gcov
+
+# ---- clangd ----
+.cache/
+.clangd
+
+# ---- VSCode ----
+.vscode/
+
+# ---- Visual Studio (原 Windows 工程遗留) ----
+.vs/
+*.sln
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+*.suo
+*.user
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+
+# ---- 编辑器 / 系统 ----
+*.swp
+*.swo
+*~
+.idea/
+.DS_Store
+Thumbs.db
