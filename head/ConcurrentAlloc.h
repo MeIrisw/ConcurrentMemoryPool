@@ -36,11 +36,24 @@ static void* ConcurrentAlloc(size_t size)
 }
 
 // 线程调用这个函数用来回收空间
-static void ConcurrentFree(void* ptr)
+static void ConcurrentFree(void* ptr, size_t size)
 {
     assert(ptr);
-    size_t size;
-    pTLSThreadCache->Deallocate(ptr, size);
+
+    // size大于256KB直接释放到pc
+    if(size > MAX_BYTES)
+    {
+        Span* span = PageCache::GetInstance()->MapObjectToSpan(ptr); // 找到对应span
+
+        PageCache::GetInstance()->_pageMtx.lock();
+        PageCache::GetInstance()->ReleaseSpanToPageCache(span);
+        PageCache::GetInstance()->_pageMtx.unlock();
+    }
+    else   // 不是大于256KB就正常释放到tc
+    {
+        pTLSThreadCache->Deallocate(ptr, size);
+    }
+   
 }
 
 

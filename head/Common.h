@@ -84,6 +84,23 @@ inline static void* SystemAlloc(size_t kpage)
     return ptr;
 }
 
+// 直接去堆上释放空间
+inline static void SystemFree(void* ptr, size_t kpage)
+{
+#ifdef _WIN32
+    (void)kpage;                    // 防止 Release 模式下报未使用变量的警告
+    VirtualFree(ptr, 0, MEM_RELEASE);
+#else
+    if (ptr == nullptr || kpage == 0)
+        return;
+
+    const size_t bytes = kpage << PAGE_SHIFT;   // 和 SystemAlloc 中的 bytes 相同
+    int ret = munmap(ptr, bytes);
+    assert(ret == 0);                  // 失败一般说明地址或长度不对
+    (void)ret;                         // 防止 Release 模式下报未使用变量的警告
+#endif
+}
+
 static void*& ObjNext(void* obj)   //obj空间的前4/8个字节
 {
     return *(void**)obj;

@@ -21,7 +21,7 @@ Span* PageCache::NewSpan(size_t k)
 
         return span;
     }
-    
+
     // <1> k号桶中有span
     if(!_spanLists[k].Empty())
     { // 直接返回该桶中的第一个span
@@ -115,6 +115,16 @@ Span* PageCache::MapObjectToSpan(void* obj)
 // 管理cc还回来的span
 void PageCache::ReleaseSpanToPageCache(Span* span)
 {
+    // 如果大于128页直接还给OS
+    if(span->_n > PAGE_NUM - 1)
+    {
+        void* ptr = (void*)(span->_pageID << PAGE_SHIFT);
+        SystemFree(ptr, span->_n);    // 调用系统释放空间的接口
+        delete span;   // 记得delete掉span
+
+        return;
+    }
+
     // 向左不断合并
     while(1)
     {

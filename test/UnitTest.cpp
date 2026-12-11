@@ -108,10 +108,20 @@ void TestMultiThread()
 	t2.join();
 }
 
+void BigAlloc()
+{
+	void* p1 = ConcurrentAlloc(257 * 1024);
+	ConcurrentFree(p1, 257 * 1024);
+
+	void* p2 = ConcurrentAlloc(129 * 8 * 1024);
+	ConcurrentFree(p2, 129 * 8 * 1024);
+}
+
 int main(int argc,const char* argv[])
 {
     //ConcurrentAllocTest1();
-	TestMultiThread();
+	//TestMultiThread();
+	BigAlloc();
 
     return 0;
 }
