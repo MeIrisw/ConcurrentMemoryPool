@@ -1,19 +1,38 @@
 #ifndef  CONCURRENT_ALLOC_H
 #define CONCURRENT_ALLOC_H
 
+#include "Common.h"
 #include "ThreadCache.h"
+#include "PageCache.h"
 
 // 整个项目直接调用的两个接口
 // 即tcmalloc，线程调用这个函数来申请空间
 static void* ConcurrentAlloc(size_t size)
 {
-    // 因为pTLSThreadCache是TLS的，每个线程都有一个，不会竞争，所以不存在线程安全问题
-    if(pTLSThreadCache == nullptr)
+    // 如果申请空间大于256KB，直接找pc要
+    if(size > MAX_BYTES)
     {
-        pTLSThreadCache = new ThreadCache;   //此时每个线程就有了一个ThreadChche对象
+        size_t alignSize = SizeClass::RoundUp(size); // 按照页大小对齐
+        size_t k = alignSize >> PAGE_SHIFT;     // 算出来对齐之后要多少页
+
+        PageCache::GetInstance()->_pageMtx.lock(); 
+        Span* span = PageCache::GetInstance()->NewSpan(k);  // 直接向pc要
+        PageCache::GetInstance()->_pageMtx.unlock();
+
+        void* ptr = (void*)(span->_pageID << PAGE_SHIFT);   //通过获得到的span来提供空间,注意span只是用来管理内存的“元数据结构”，两者通过页号建立联系，大小没那么大，不是那块内存本身
+        return ptr;
+    }
+    else 
+    {
+        // 因为pTLSThreadCache是TLS的，每个线程都有一个，不会竞争，所以不存在线程安全问题
+        if(pTLSThreadCache == nullptr)
+        {
+            pTLSThreadCache = new ThreadCache;   // 此时每个线程就有了一个ThreadChche对象
+        }
+
+        return pTLSThreadCache->Allocate(size);
     }
 
-    return pTLSThreadCache->Allocate(size);
 }
 
 // 线程调用这个函数用来回收空间

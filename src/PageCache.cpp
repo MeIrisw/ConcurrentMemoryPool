@@ -6,8 +6,22 @@ PageCache PageCache::_sInst;   //单例对象
 // pc从_spanLists中拿出来一个k页的span
 Span* PageCache::NewSpan(size_t k)
 {
-    assert(k > 0 && k < PAGE_NUM);
+    assert(k > 0);
 
+    // 如果单次申请的页数超过128页时需要向OS申请
+    if(k > PAGE_NUM - 1)
+    {
+        void* ptr = SystemAlloc(k);
+        Span* span = new Span;
+
+        span->_pageID = ((PageID)ptr >> PAGE_SHIFT); 
+        span->_n = k;
+
+        _idSpanMap[span->_pageID] = span;
+
+        return span;
+    }
+    
     // <1> k号桶中有span
     if(!_spanLists[k].Empty())
     { // 直接返回该桶中的第一个span
@@ -146,7 +160,7 @@ void PageCache::ReleaseSpanToPageCache(Span* span)
             break;
         }
 
-        Span* rightSpan = ret->second;
+        Span* rightSpan = it->second;
         // 相邻span在cc中，停止合并
         if(rightSpan->_isUse == true)
         {
@@ -167,7 +181,7 @@ void PageCache::ReleaseSpanToPageCache(Span* span)
     }
 
     //合并完毕，将当前span挂到对应桶中
-    _spanLists[span->_n].pushFront(span);
+    _spanLists[span->_n].PushFront(span);
     span->_isUse = false; // 从cc返回到pc，isUse改为false
 
     // 映射当前span的边缘页，后续还可以对这个span合并

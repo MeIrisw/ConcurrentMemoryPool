@@ -290,9 +290,8 @@ public:
             return _RoundUp(size, 8 * 1024);
         }
         else
-        { //不可能的情况，tc申请空间不会超过256KB
-            assert(false);
-            return -1;
+        {  // 单次申请空间大于256KB，直接按照页来对齐,因为直接向pagecache要，而pc的span以页为管理单位 
+            return _RoundUp(size, 1 << PAGE_SHIFT);
         }
     }
 
