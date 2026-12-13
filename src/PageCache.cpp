@@ -101,6 +101,8 @@ Span* PageCache::MapObjectToSpan(void* obj)
     // 通过块地址找到页号
     PageID id = (((PageID)obj) >> PAGE_SHIFT);
 
+    // 智能锁
+    std::unique_lock<std::mutex> lc(_pageMtx);
     // 通过哈希找到页号对应的span
     auto ret = _idSpanMap.find(id);
 

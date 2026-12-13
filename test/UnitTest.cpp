@@ -78,13 +78,13 @@ void TestConcurrentFree1()
 	std::cout << ptr6 << std::endl;
 	std::cout << ptr7 << std::endl;
 
-	ConcurrentFree(ptr1, 5);
-	ConcurrentFree(ptr2, 8);
-	ConcurrentFree(ptr3, 4);
-	ConcurrentFree(ptr4, 6);
-	ConcurrentFree(ptr5, 3);
-	ConcurrentFree(ptr6, 3);
-	ConcurrentFree(ptr7, 3);
+	ConcurrentFree(ptr1);
+	ConcurrentFree(ptr2);
+	ConcurrentFree(ptr3);
+	ConcurrentFree(ptr4);
+	ConcurrentFree(ptr5);
+	ConcurrentFree(ptr6);
+	ConcurrentFree(ptr7);
 
 }
 
@@ -99,7 +99,7 @@ void MultiThreadAlloc1()
 
 	for(auto e : v)
 	{
-		ConcurrentFree(e, 6);
+		ConcurrentFree(e);
 	}
 }
 
@@ -114,7 +114,7 @@ void MultiThreadAlloc2()
 
 	for(int i = 0; i < 7; ++i)
 	{
-		ConcurrentFree(v[i], 16);
+		ConcurrentFree(v[i]);
 	}
 }
 
@@ -130,10 +130,10 @@ void TestMultiThread()
 void BigAlloc()
 {
 	void* p1 = ConcurrentAlloc(257 * 1024);
-	ConcurrentFree(p1, 257 * 1024);
+	ConcurrentFree(p1);
 
 	void* p2 = ConcurrentAlloc(129 * 8 * 1024);
-	ConcurrentFree(p2, 129 * 8 * 1024);
+	ConcurrentFree(p2);
 }
 
 int main(int argc,const char* argv[])

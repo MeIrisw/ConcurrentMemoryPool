@@ -63,6 +63,7 @@ Span* CentralCache::GetOneSpan(SpanList& list, size_t size)
     // 调用NewSpan获取一个全新的span
     Span* span = PageCache::GetInstance()->NewSpan(k);
     span->_isUse = true; // span改为正在使用
+    span->_objSize = size; // 记录span被切分的块有多大
     PageCache::GetInstance()->_pageMtx.unlock();
 
     /* 这里要强转一下，因为_pageID是PageID类型(size_t)的，不能直接赋值给指针*/

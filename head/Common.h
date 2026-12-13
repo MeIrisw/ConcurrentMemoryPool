@@ -1,6 +1,7 @@
 #ifndef COMMON_H
 #define COMMON_H
 
+#include <cstddef>
 #include <iostream>
 #include <vector>
 #include <pthread.h>
@@ -186,6 +187,7 @@ struct Span
 public:
     PageID _pageID = 0; //页号
     size_t _n = 0;     //当前span一共管理的页的数量
+    size_t _objSize = 0;   // span管理页被切分成的块由多大
 
     void* _freeList = nullptr;  //每个span下面挂的小块空间链的头结点
     size_t use_count = 0; //当前span分配出去了多少个块空间

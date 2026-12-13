@@ -18,6 +18,8 @@ static void* ConcurrentAlloc(size_t size)
 
         PageCache::GetInstance()->_pageMtx.lock(); 
         Span* span = PageCache::GetInstance()->NewSpan(k);  // 直接向pc要
+        span->_objSize = alignSize;  // 记录span管理页切成的块大小，这里就是整块的大小
+        span->_isUse = true;         // 防止使用中的span被相邻span合并
         PageCache::GetInstance()->_pageMtx.unlock();
 
         void* ptr = (void*)(span->_pageID << PAGE_SHIFT);   //通过获得到的span来提供空间,注意span只是用来管理内存的“元数据结构”，两者通过页号建立联系，大小没那么大，不是那块内存本身
@@ -43,15 +45,16 @@ static void* ConcurrentAlloc(size_t size)
 }
 
 // 线程调用这个函数用来回收空间
-static void ConcurrentFree(void* ptr, size_t size)
+static void ConcurrentFree(void* ptr)
 {
     assert(ptr);
+
+    Span* span = PageCache::GetInstance()->MapObjectToSpan(ptr);  // 找到对应span
+    size_t size = span->_objSize;  //获取ptr所指空间大小
 
     // size大于256KB直接释放到pc
     if(size > MAX_BYTES)
     {
-        Span* span = PageCache::GetInstance()->MapObjectToSpan(ptr); // 找到对应span
-
         PageCache::GetInstance()->_pageMtx.lock();
         PageCache::GetInstance()->ReleaseSpanToPageCache(span);
         PageCache::GetInstance()->_pageMtx.unlock();
