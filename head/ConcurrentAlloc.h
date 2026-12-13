@@ -32,9 +32,9 @@ static void* ConcurrentAlloc(size_t size)
 
             // 用定长内存池来申请空间
             static ObjectPool<ThreadCache> objPool; 
-            objectPool._poolMtx.lock();    // 加锁，不然多线程可能申请到空指针
+            objPool._poolMtx.lock();    // 加锁，不然多线程可能申请到空指针
             pTLSThreadCache = objPool.New();
-            objectPool._poolMtx.unlock();
+            objPool._poolMtx.unlock();
         }
 
         return pTLSThreadCache->Allocate(size);

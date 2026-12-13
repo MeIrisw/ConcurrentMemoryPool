@@ -78,11 +78,11 @@ void TestConcurrentFree1()
 	std::cout << ptr6 << std::endl;
 	std::cout << ptr7 << std::endl;
 
-	CoucurrentFree(ptr1, 5);
-	CoucurrentFree(ptr2, 8);
-	CoucurrentFree(ptr3, 4);
-	CoucurrentFree(ptr4, 6);
-	CoucurrentFree(ptr5, 3);
+	ConcurrentFree(ptr1, 5);
+	ConcurrentFree(ptr2, 8);
+	ConcurrentFree(ptr3, 4);
+	ConcurrentFree(ptr4, 6);
+	ConcurrentFree(ptr5, 3);
 	ConcurrentFree(ptr6, 3);
 	ConcurrentFree(ptr7, 3);
 
