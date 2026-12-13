@@ -2,6 +2,7 @@
 #define CONCURRENT_ALLOC_H
 
 #include "Common.h"
+#include "ObjectPool.h"
 #include "ThreadCache.h"
 #include "PageCache.h"
 
@@ -27,7 +28,13 @@ static void* ConcurrentAlloc(size_t size)
         // 因为pTLSThreadCache是TLS的，每个线程都有一个，不会竞争，所以不存在线程安全问题
         if(pTLSThreadCache == nullptr)
         {
-            pTLSThreadCache = new ThreadCache;   // 此时每个线程就有了一个ThreadChche对象
+            //pTLSThreadCache = new ThreadCache;   // 此时每个线程就有了一个ThreadChche对象
+
+            // 用定长内存池来申请空间
+            static ObjectPool<ThreadCache> objPool; 
+            objectPool._poolMtx.lock();    // 加锁，不然多线程可能申请到空指针
+            pTLSThreadCache = objPool.New();
+            objectPool._poolMtx.unlock();
         }
 
         return pTLSThreadCache->Allocate(size);

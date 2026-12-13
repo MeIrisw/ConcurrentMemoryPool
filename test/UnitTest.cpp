@@ -46,15 +46,6 @@ void ConcurrentAllocTest1()
 	std::cout << ptr5 << std::endl;
 	std::cout << ptr6 << std::endl;
 	std::cout << ptr7 << std::endl;
-
-	CoucurrentFree(ptr1, 5);
-	CoucurrentFree(ptr2, 8);
-	CoucurrentFree(ptr3, 4);
-	CoucurrentFree(ptr4, 6);
-	CoucurrentFree(ptr5, 3);
-	ConcurrentFree(ptr6, 3);
-	ConcurrentFree(ptr7, 3);
-
 }
 
 void ConcurrentAllocTest2()
@@ -67,6 +58,34 @@ void ConcurrentAllocTest2()
 
 	void* ptr = ConcurrentAlloc(3);
 	std::cout << "-----" << ptr << std::endl;
+}
+
+void TestConcurrentFree1()
+{
+	void* ptr1 = ConcurrentAlloc(5);
+	void* ptr2 = ConcurrentAlloc(8);
+	void* ptr3 = ConcurrentAlloc(4);
+	void* ptr4 = ConcurrentAlloc(6);
+	void* ptr5 = ConcurrentAlloc(3);
+	void* ptr6 = ConcurrentAlloc(3);
+	void* ptr7 = ConcurrentAlloc(3);
+
+	std::cout << ptr1 << std::endl;
+	std::cout << ptr2 << std::endl;
+	std::cout << ptr3 << std::endl;
+	std::cout << ptr4 << std::endl;
+	std::cout << ptr5 << std::endl;
+	std::cout << ptr6 << std::endl;
+	std::cout << ptr7 << std::endl;
+
+	CoucurrentFree(ptr1, 5);
+	CoucurrentFree(ptr2, 8);
+	CoucurrentFree(ptr3, 4);
+	CoucurrentFree(ptr4, 6);
+	CoucurrentFree(ptr5, 3);
+	ConcurrentFree(ptr6, 3);
+	ConcurrentFree(ptr7, 3);
+
 }
 
 void MultiThreadAlloc1()

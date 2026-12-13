@@ -2,6 +2,7 @@
 #define PAGE_CACHE_H
 
 #include "Common.h"
+#include "ObjectPool.h"
 
 class PageCache
 {
@@ -27,6 +28,7 @@ private:
     // 哈希映射，用来快速通过页号找到对应span
     std::unordered_map<PageID, Span*> _idSpanMap;
 
+    ObjectPool<Span> _spanPool;    // 创建span的定长内存池
 public:
     std::mutex _pageMtx;        // pc整体的锁
 

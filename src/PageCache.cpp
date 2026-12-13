@@ -12,7 +12,8 @@ Span* PageCache::NewSpan(size_t k)
     if(k > PAGE_NUM - 1)
     {
         void* ptr = SystemAlloc(k);
-        Span* span = new Span;
+        //Span* span = new Span;
+        Span* span = _spanPool.New();  // 用定长内存池开空间
 
         span->_pageID = ((PageID)ptr >> PAGE_SHIFT); 
         span->_n = k;
@@ -46,7 +47,8 @@ Span* PageCache::NewSpan(size_t k)
 
             // 将这个Span切分为一个k页和一个n-k页的span
             // Span的空间是需要新建的，因为划分后需要两个span来管理页，上面只有一个span和页空间
-            Span* kSpan = new Span;
+            //Span* kSpan = new Span;
+            Span* kSpan = _spanPool.New();   // 用定长内存池开空间
 
             // 分一个k页的span
             kSpan->_pageID = nSpan->_pageID;
@@ -78,7 +80,8 @@ Span* PageCache::NewSpan(size_t k)
     void* ptr = SystemAlloc(PAGE_NUM - 1);
 
     // 开一个新的span用来维护这块空间
-    Span* bigSpan = new Span;
+    //Span* bigSpan = new Span;
+    Span* bigSpan = _spanPool.New();   // 用定长内存池开空间
 
     /* 只需要修改_pageID和_n即可,
 	系统调用接口申请空间的时候一定能保证申请的空间是对齐的*/
@@ -120,7 +123,8 @@ void PageCache::ReleaseSpanToPageCache(Span* span)
     {
         void* ptr = (void*)(span->_pageID << PAGE_SHIFT);
         SystemFree(ptr, span->_n);    // 调用系统释放空间的接口
-        delete span;   // 记得delete掉span
+        //delete span;   // 记得delete掉span
+        _spanPool.Delete(span);  // 用定长内存池删除span
 
         return;
     }
@@ -155,7 +159,8 @@ void PageCache::ReleaseSpanToPageCache(Span* span)
         span->_n += leftSpan->_n;
 
         _spanLists[leftSpan->_n].Erase(leftSpan);  // 将相邻span对象从桶中删掉
-        delete leftSpan; // delete掉相邻span对象，因为span对象是new出来的
+        //delete leftSpan; // delete掉相邻span对象，因为span对象是new出来的
+        _spanPool.Delete(leftSpan);   // 用定长内存池删除span
     }
 
     // 向右不断合并
@@ -187,7 +192,8 @@ void PageCache::ReleaseSpanToPageCache(Span* span)
         span->_n += rightSpan->_n;
 
         _spanLists[rightSpan->_n].Erase(rightSpan);  // 将相邻span对象从桶中删掉
-        delete rightSpan; // 删掉相邻span对象
+        //delete rightSpan; // 删掉相邻span对象
+        _spanPool.Delete(rightSpan);   // 用定长内存池删除span
     }
 
     //合并完毕，将当前span挂到对应桶中
