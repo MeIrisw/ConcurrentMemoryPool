@@ -12,6 +12,7 @@
 #include <limits>   // 检查申请大小是否溢出
 #include <new>      // std::bad_alloc
 #include <unordered_map>
+#include <cstring>
 
 static const size_t FREE_LIST_NUM = 208; // 哈希表中自由链表（哈希桶）的个数 每一个tc一个哈希表
 static const size_t MAX_BYTES = 256 * 1024;   // ThreadCache单次申请的最大字节数256KB

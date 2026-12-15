@@ -3,6 +3,7 @@
 
 #include "Common.h"
 #include "ObjectPool.h"
+#include "PageMap.h"
 
 class PageCache
 {
@@ -26,7 +27,8 @@ private:
     SpanList _spanLists[PAGE_NUM];    // pc中的哈希表
 
     // 哈希映射，用来快速通过页号找到对应span
-    std::unordered_map<PageID, Span*> _idSpanMap;
+    //std::unordered_map<PageID, Span*> _idSpanMap;
+    TCMalloc_PageMap3<64 - PAGE_SHIFT> _idSpanMap;
 
     ObjectPool<Span> _spanPool;    // 创建span的定长内存池
 public:
