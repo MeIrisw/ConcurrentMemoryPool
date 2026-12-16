@@ -9,8 +9,8 @@
 // template <int BITS> // 表示所有页号所需要的位数
 // class TCMalloc_PageMap1 {
 // private:
-// 	static const int LENGTH = 1 << BITS;
-// 	void** array_;
+// static const int LENGTH = 1 << BITS;
+// void** array_;
 
 // public:
 // 	typedef uintptr_t Number;
@@ -202,7 +202,7 @@ public:
 
     // 写：将页号 k 映射到 v（要求之前已经对 k 调过 Ensure）
 	void set(Number k, void* v) {
-		assert(k >> BITS == 0);
+		assert((k >> BITS) == 0);
 		const Number i1 = k >> (LEAF_BITS + INTERIOR_BITS);
 		const Number i2 = (k >> LEAF_BITS) & (INTERIOR_LENGTH - 1);
 		const Number i3 = k & (LEAF_LENGTH - 1);
@@ -222,9 +222,9 @@ public:
 
 			// Make 2nd level node if necessary
 			if (root_->ptrs[i1] == NULL) {
-				Node* n = NewNode();
-				if (n == NULL) return false;
-				root_->ptrs[i1] = n;
+				Node* node = NewNode();
+				if (node == NULL) return false;
+				root_->ptrs[i1] = node;
 			}
 
 			// Make leaf node if necessary

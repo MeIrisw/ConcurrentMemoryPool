@@ -121,9 +121,9 @@ Span* PageCache::MapObjectToSpan(void* obj)
 
     Span* ret = (Span*)_idSpanMap.get(id);
 
-    if(ret != _idSpanMap.end())
+    if(ret != nullptr)
     {
-        return ret->second;
+        return ret;
     }
     else
     {
@@ -152,7 +152,7 @@ void PageCache::ReleaseSpanToPageCache(Span* span)
     {
         PageID leftID = span->_pageID - 1;   // 拿到左边相邻span右边界ID
         //auto ret = _idSpanMap.find(leftID);  // 根据ID找到对应span,ret->second才是span地址
-        Span* lestSpan = (Span*)_idSpanMap.get(leftID);
+        Span* leftSpan = (Span*)_idSpanMap.get(leftID);
 
         // 没有相邻span，停止合并
         // if(ret == _idSpanMap.end())
